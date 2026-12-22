@@ -10,6 +10,11 @@
 //
 // props.part "side-tabs": the strip over the sidebar's stack (props.stack): Explorer, Search, Git.
 //
+// The Lead (the Crew Board's "IDE" button sends `mode: "lead"`) is laid out the same way, in its own
+// tab. Back on the Crew Board that tab's chat pane is zoomed, so the board's chat column shows only
+// the Lead; arriving here unzooms it. What the IDE was opened for is kept in shared
+// `developer-ide.current` { terminal, mode }.
+//
 // "← Crew Board" (or the command `ide-bar.back`) goes back: to the layout, space and tab the
 // request came from, else to the agent-crew-board layout.
 import { View, div, svg } from "gpui-kit";
@@ -17,7 +22,7 @@ import { h_flex } from "gpui-base";
 import { panes, terminals, spaces, focused, exec, theme, run, shared, setShared, nextCommand, checking, layouts, layout, props } from "herdr";
 
 const MOD = "ide-bar";
-const ASK = "developer-ide.open", BACK = "developer-ide.back";
+const ASK = "developer-ide.open", BACK = "developer-ide.back", CURRENT = "developer-ide.current";
 const EDITOR = "file-editor";
 const FRESH = 15000;
 const HOME = "agent-crew-board";
@@ -62,6 +67,7 @@ export default class IdeBar extends View {
     setShared(ASK, null);
     if (Date.now() - a.at > FRESH || !a.terminal) return;
     if (a.back) setShared(BACK, a.back);
+    setShared(CURRENT, { terminal: a.terminal, mode: a.mode === "lead" ? "lead" : "agent" });
     this.busy = true;
     cx.spawn(async (cx) => {
       try { await this.arrange(cx, a.terminal); } catch {}
@@ -84,6 +90,9 @@ export default class IdeBar extends View {
     if (space && !space.active) run("space.select", { id: space.id });
     run("tab.select", { id: pane.tab });
     const tab = pane.tab;
+    // The Crew Board zooms the chat pane of a tab laid out here: show the whole tab again.
+    const zoomed = panes().find((p) => p.tab === tab && p.zoomed);
+    if (zoomed) run("pane.zoom", { pane: zoomed.pane });
     const editor = panes().find((p) => p.tab === tab && p.mod === EDITOR);
     if (editor) { await this.settle(cx, tab, editor); return; }
 
@@ -154,9 +163,11 @@ export default class IdeBar extends View {
     const t = theme(), f = focused();
     const tab = f?.tab ?? null;
     const here = panes().filter((p) => p.tab === tab);
-    const agentPane = here.find((p) => p.terminal && terminals().find((x) => x.address === p.terminal)?.labels?.["crew.role"]) ?? here.find((p) => p.status);
+    const labelled = (p) => { const l = terminals().find((x) => x.address === p.terminal)?.labels ?? {}; return Boolean(l["crew.role"] || l["crew.lead"]); };
+    const agentPane = here.find((p) => p.terminal && labelled(p)) ?? here.find((p) => p.status);
     const term = agentPane ? terminals().find((x) => x.address === agentPane.terminal) : null;
-    const role = term?.labels?.["crew.role"] ?? null;
+    const cur = shared(CURRENT);
+    const role = term?.labels?.["crew.role"] ?? (term?.labels?.["crew.lead"] || (cur?.mode === "lead" && here.some((p) => p.terminal === cur.terminal)) ? "lead" : null);
     const task = term?.labels?.["crew.task"] ?? null;
     const branch = agentPane?.branch ?? here.find((p) => p.branch)?.branch ?? null;
     const color = (role && ROLE_COLORS[role]) || t.accent;

@@ -15,6 +15,7 @@
 //   "board"     the Kanban
 //   "terminal"  the bar over this space's shell (the {agent: "focused"} block under it)
 // Command crew-board.open-ide: the focused Implementer or Tester in the Developer IDE layout.
+// The board's "IDE" button (command crew-board.open-lead-ide): the Developer IDE with this space's Lead as its chat.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { terminals, panes, spaces, machines, focused, nextCommand, theme, run, hc, props, checking, window, layouts, shared, setShared, notify } from "herdr";
@@ -139,7 +140,9 @@ export default class CrewBoard extends View {
     // Command: crew-board.open-ide, the focused agent in the Developer IDE.
     cx.spawn(async (cx) => {
       for (;;) {
-        if ((await nextCommand()) === "open-ide") this.openFocused();
+        const c = await nextCommand();
+        if (c === "open-ide") this.openFocused();
+        else if (c === "open-lead-ide") { const l = this.leadFor(crew(this.finished).leads); if (l) this.openIde(l, "lead"); }
       }
     });
     const poll = (cx) => cx.spawn(async (cx) => {
@@ -166,6 +169,7 @@ export default class CrewBoard extends View {
   // ---- Board ----
 
   renderBoard() {
+    if (!checking()) this.zoomChat();
     const t = theme();
     const { leads, members, byAddr } = crew(this.finished);
     // Handed-off tasks: a member that is itself a Lead; its own agents fold into its card.
@@ -194,6 +198,7 @@ export default class CrewBoard extends View {
     const blocked = agents.filter((a) => a.state === "live" && statusWord(a) === "blocked").length;
     const shown = panes().find((p) => p.focused)?.terminal;
 
+    const ideLead = layouts().includes(IDE) ? this.leadFor(leads) : null;
     const header = h_flex().h(40).px(14).flex_none().items_center().gap(8)
       .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Crew Board"))
       .when(Boolean(task), (el) => el.child(div().text_size(12).text_color(t.muted).child(task)))
@@ -201,7 +206,14 @@ export default class CrewBoard extends View {
         roster.length || agents.length ? `${agents.length}/${Math.max(roster.length, agents.length)} started` : tasks.size ? `${tasks.size} task${tasks.size === 1 ? "" : "s"}` : ""))
       .child(div().flex_1())
       .when(blocked > 0, (el) => el.child(div().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26")
-        .text_color(t.blocked).text_size(10.5).font_semibold().child(`${blocked} need${blocked === 1 ? "s" : ""} you`)));
+        .text_color(t.blocked).text_size(10.5).font_semibold().child(`${blocked} need${blocked === 1 ? "s" : ""} you`)))
+      .when(Boolean(ideLead), (el) => el.child(h_flex().id("crew-open-ide").h(26).px(9).gap(6).items_center().rounded(6).cursor_pointer()
+        .border(1).border_color(t.border).text_size(12).text_color(t.foreground)
+        .hover((s) => s.bg(t.hover).border_color(t.accent))
+        .tooltip("Open the Developer IDE, with the Lead as its chat")
+        .on_click((_e, cx) => { cx.stop_propagation(); this.openIde(ideLead, "lead"); })
+        .child(svg("mods/crew-board/ide.svg").size(13).flex_none().text_color(t.muted))
+        .child(div().font_medium().child("IDE"))));
 
     const empty = !agents.length && !tasks.size && !roster.length;
     const lane = (l) => {
@@ -238,13 +250,42 @@ export default class CrewBoard extends View {
   // An Implementer or Tester opens in the Developer IDE layout (assadf/herdr's developer-ide), when
   // it is installed: its ide-bar takes the request, shows the agent's tab with an editor, and its
   // "← Crew Board" comes back here, to this space and tab.
-  openIde(term) {
-    if (!IDE_ROLES.has(term.labels?.["crew.role"]) || term.state !== "live" || !layouts().includes(IDE)) return false;
+  openIde(term, mode = "agent") {
+    if (mode !== "lead" && !IDE_ROLES.has(term.labels?.["crew.role"])) return false;
+    if (term.state !== "live" || !layouts().includes(IDE)) return false;
     const space = activeSpace();
     const back = { layout: shared("layout") ?? "agent-crew-board", space: space?.id ?? null, tab: (space?.tabs ?? []).find((x) => x.active)?.id ?? null };
-    setShared("developer-ide.open", { terminal: term.address, back, at: Date.now() });
+    setShared("developer-ide.open", { terminal: term.address, mode, back, at: Date.now() });
     run("layout.switch", { name: IDE });
     return true;
+  }
+
+  // This space's Lead: the one the /team skill labelled, else the agent in the chat the board sits
+  // beside (the shown tab), else the first live Lead.
+  leadFor(leads) {
+    const live = leads.filter((l) => l.state === "live");
+    const labelled = live.find((l) => l.labels?.["crew.lead"]);
+    if (labelled) return labelled;
+    const tab = (activeSpace()?.tabs ?? []).find((x) => x.active);
+    const here = tab ? panes().filter((p) => p.tab === tab.id && p.terminal) : [];
+    const p = here.find((x) => x.status) ?? here.find((x) => x.focused) ?? here[0];
+    const t = p && terminals().find((x) => x.address === p.terminal);
+    return t?.state === "live" ? t : live[0] ?? null;
+  }
+
+  // A tab the Developer IDE laid out (an editor beside the chat) shows here as its chat alone:
+  // the agent's pane is zoomed, once a tab while the board is up. The IDE unzooms it.
+  zoomChat(cx) {
+    const tab = (activeSpace()?.tabs ?? []).find((x) => x.active)?.id;
+    if (!tab || this.zoomedTabs?.has(tab)) return;
+    const here = panes().filter((p) => p.tab === tab);
+    if (!here.some((p) => p.mod === "file-editor") || here.some((p) => p.zoomed)) return;
+    const byAddr = (a) => terminals().find((x) => x.address === a);
+    const chat = here.find((p) => p.terminal && (byAddr(p.terminal)?.labels?.["crew.role"] || byAddr(p.terminal)?.labels?.["crew.lead"]))
+      ?? here.find((p) => p.terminal && p.status);
+    if (!chat) return;
+    (this.zoomedTabs ??= new Set()).add(tab);
+    run("pane.zoom", { pane: chat.pane });
   }
 
   // The agent the agent block shows, else the focused pane's: in the IDE, if it is an Implementer or Tester.

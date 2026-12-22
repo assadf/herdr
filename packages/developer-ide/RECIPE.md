@@ -30,9 +30,10 @@ A VS Code-like layout for working alongside one coding agent. It has an explorer
      2. It splits the agent pane to the right with `file-editor` and swaps the two panes.
      3. It splits the editor down with a login shell started in the agent's folder (`crew.worktree`, else the pane's cwd) and grows that shell by 120 px.
    - Before focusing the editor, it focuses a terminal of the tab for 250 ms, so Files and Search pick up the agent's folder.
-   - A later visit finds the tab as it was left.
+   - A later visit finds the tab as it was left. A zoomed pane in the tab (the Crew Board zooms the chat) is unzoomed first.
+   - With `mode: "lead"` (the Crew Board's IDE button), the agent is the Lead and the bar says "Lead". The Lead's own tab is laid out the same way. The request is kept in the shared value `developer-ide.current` = `{ terminal, mode }`.
 3. "← Crew Board", the command `ide-bar.back` or Cmd+Alt+B switches back to `back.layout` (else `agent-crew-board`, else `main`) and selects `back.space` and `back.tab`.
-4. On the Crew Board, Cmd+Alt+I (`crew-board.open-ide`) opens the focused Implementer or Tester the same way.
+4. On the Crew Board, Cmd+Alt+I (`crew-board.open-ide`) opens the focused Implementer or Tester the same way, and Cmd+Alt+L (`crew-board.open-lead-ide`, the board's IDE button) opens the Lead.
 
 ## Built from
 
@@ -52,6 +53,7 @@ A VS Code-like layout for working alongside one coding agent. It has an explorer
 - A layout covers the whole window. While the IDE is shown, every space is seen through it.
 - Files and Search follow the terminal focused last in the tab. If an editor is focused before any terminal of the tab, they stay on the last project. That is why focus passes through a terminal first.
 - The editor and the diff belong to a tab (`props.tab`), so they live in the agent's tab, not in layout blocks. That keeps them across layout switches, and the Crew Board's own tab block shows the Lead's tab again after "back".
+- An agent block (`{agent: "focused"}`) that shows a terminal also selects that terminal's tab. So the Lead's chat can't sit in an agent block beside another tab, and its own tab is laid out instead. A `{terminal}` block would need a `layout.set`, which rewrites the layout file.
 - `pane.split` only goes right or down. The editor is split to the right and then swapped, to end up left of the agent.
 - A stack's `header` is not a plain string. The side tabs are a mod part instead.
 
