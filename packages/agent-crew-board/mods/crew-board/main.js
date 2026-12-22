@@ -14,8 +14,9 @@
 // props.part:
 //   "board"     the Kanban
 //   "terminal"  the bar over this space's shell (the {agent: "focused"} block under it)
+//   "bar"       the window's top bar, with the "Developer IDE" button
 // Command crew-board.open-ide: the focused Implementer or Tester in the Developer IDE layout.
-// The board's "IDE" button (command crew-board.open-lead-ide): the Developer IDE with this space's Lead as its chat.
+// The top bar's "Developer IDE" button (command crew-board.open-lead-ide): the Developer IDE with this space's Lead as its chat.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { terminals, panes, spaces, machines, focused, nextCommand, theme, run, hc, props, checking, window, layouts, shared, setShared, notify } from "herdr";
@@ -124,6 +125,18 @@ export default class CrewBoard extends View {
     this.finished = [];
     this.details = {};
     if (checking()) return;
+    if (this.part === "bar") {
+      cx.spawn(async (cx) => {
+        for (;;) {
+          const c = await nextCommand();
+          if (c === "open-ide") this.openFocused();
+          else if (c === "open-lead-ide") this.openLeadIde();
+          cx.notify();
+        }
+      });
+      cx.timer.every(4000, (cx) => cx.notify());
+      return;
+    }
     if (this.part === "terminal") {
       cx.timer.every(60000, () => this.sweepShells());
       // Commands (keys.json or `herdr-app do`): crew-board.to-agent-folder
@@ -142,7 +155,7 @@ export default class CrewBoard extends View {
       for (;;) {
         const c = await nextCommand();
         if (c === "open-ide") this.openFocused();
-        else if (c === "open-lead-ide") { const l = this.leadFor(crew(this.finished).leads); if (l) this.openIde(l, "lead"); }
+        else if (c === "open-lead-ide") this.openLeadIde();
       }
     });
     const poll = (cx) => cx.spawn(async (cx) => {
@@ -163,7 +176,38 @@ export default class CrewBoard extends View {
   }
 
   render(cx) {
+    if (this.part === "bar") return this.renderBar();
     return this.part === "terminal" ? this.renderTerminalBar(cx) : this.renderBoard();
+  }
+
+  openLeadIde() {
+    const l = this.leadFor(crew(this.finished).leads);
+    if (l) this.openIde(l, "lead");
+    else notify("No Lead chat to open in the Developer IDE");
+  }
+
+  // ---- Top bar ----
+  // The window's 40 px bar, laid out like the Developer IDE's: past the traffic lights, a bordered
+  // "Developer IDE" button (the Lead as the IDE's chat, Cmd+Alt+L), a divider, then "Crew Board".
+
+  renderBar() {
+    const t = theme();
+    const ide = layouts().includes(IDE);
+    const lead = ide ? this.leadFor(crew([]).leads) : null;
+    const task = lead?.labels?.["crew.task"] ?? null;
+    return h_flex().id("crew-bar").size_full().pl(84).pr(10).gap(8).items_center().bg(t.chrome ?? t.background).text_size(12.5)
+      .when(ide, (el) => el.child(h_flex().id("crew-open-ide").h(26).px(9).gap(6).items_center().rounded(6)
+        .border(1).border_color(t.border).text_color(lead ? t.foreground : t.dim)
+        .when(Boolean(lead), (b) => b.cursor_pointer().hover((s) => s.bg(t.hover).border_color(t.accent))
+          .on_click((_e, cx) => { cx.stop_propagation(); this.openIde(lead, "lead"); }))
+        .tooltip(lead ? "Open the Developer IDE, with the Lead as its chat (Cmd+Alt+L)" : "No Lead chat in this space yet")
+        .child(svg("mods/crew-board/ide.svg").size(13).flex_none().text_color(t.muted))
+        .child(div().font_medium().child("Developer IDE")))
+        .child(div().w(1).h(18).bg(t.border)))
+      .child(div().font_semibold().text_color(t.foreground).child("Crew Board"))
+      .when(Boolean(task), (el) => el.child(div().h(20).px(7).flex().items_center().rounded(5).text_size(11.5)
+        .text_color(t.muted).bg(t.surface ?? t.raised).child(task)))
+      .child(div().flex_1());
   }
 
   // ---- Board ----
@@ -198,7 +242,6 @@ export default class CrewBoard extends View {
     const blocked = agents.filter((a) => a.state === "live" && statusWord(a) === "blocked").length;
     const shown = panes().find((p) => p.focused)?.terminal;
 
-    const ideLead = layouts().includes(IDE) ? this.leadFor(leads) : null;
     const header = h_flex().h(40).px(14).flex_none().items_center().gap(8)
       .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Crew Board"))
       .when(Boolean(task), (el) => el.child(div().text_size(12).text_color(t.muted).child(task)))
@@ -207,13 +250,7 @@ export default class CrewBoard extends View {
       .child(div().flex_1())
       .when(blocked > 0, (el) => el.child(div().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26")
         .text_color(t.blocked).text_size(10.5).font_semibold().child(`${blocked} need${blocked === 1 ? "s" : ""} you`)))
-      .when(Boolean(ideLead), (el) => el.child(h_flex().id("crew-open-ide").h(26).px(9).gap(6).items_center().rounded(6).cursor_pointer()
-        .border(1).border_color(t.border).text_size(12).text_color(t.foreground)
-        .hover((s) => s.bg(t.hover).border_color(t.accent))
-        .tooltip("Open the Developer IDE, with the Lead as its chat")
-        .on_click((_e, cx) => { cx.stop_propagation(); this.openIde(ideLead, "lead"); })
-        .child(svg("mods/crew-board/ide.svg").size(13).flex_none().text_color(t.muted))
-        .child(div().font_medium().child("IDE"))));
+
 
     const empty = !agents.length && !tasks.size && !roster.length;
     const lane = (l) => {

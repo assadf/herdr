@@ -11,10 +11,10 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
   - Agents: part `agents`, weight 32
   - Git Changes: `changes`, bare, weight 43
   - `sheet-side`'s top (46 px) and footer (32 px) parts around them
-- **Top**: an 8 px strip to drag the window by. No tab strip runs across the board: the board, Task Plan and Terminal are fixed panels, so no tab's × can close them.
+- **Top bar** (40 px, drags the window; crew-board part `bar`), laid out like the Developer IDE's bar: past the traffic lights (84 px in), a bordered "Developer IDE" button (26 px, `mods/crew-board/ide.svg`; greyed out until there's a Lead chat), a divider, "Crew Board" and the task chip. No tab strip runs across the board: the board, Task Plan and Terminal are fixed panels, so no tab's × can close them.
 - **Middle** (weight 58, at least 420 px):
   - **Crew Board** (weight 55).
-    - **Header** (40 px): "Crew Board", the task slug, "3/5 started", a `blocked` chip "n need(s) you" when an agent waits for you, and, when the Developer IDE is installed, a bordered "IDE" button (26 px, `mods/crew-board/ide.svg`).
+    - **Header** (40 px): "Crew Board", the task slug, "3/5 started", and a `blocked` chip "n need(s) you" when an agent waits for you.
     - **Three lanes** side by side: Not Started (dot `dim`), Working (`working`), Done (`done`). Each lane is a rounded panel on `chrome` with its count and a 2 px rule in the lane's colour.
     - **Agent card**: the role's icon tile in its colour (Lead `#f59e0b`, Architect `#06b6d4`, Implementer `#3b82f6`, Tester `#22a55e`, Performance tester `#ec4899`, Code reviewer `#a855f7`, Security reviewer `#e5484d`), the role name, the terminal name, a status mark (spinner when working, `blocked` dot, `done` dot), age, and program · model.
     - **Waiting role**: a role the plan names that hasn't started is a dashed card, "Waiting to start".
@@ -40,7 +40,7 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
 - **Clicking a card:**
   - An agent card goes to the agent's tab (`tab.select`). If it has no tab, `terminal.keep {place: "tab"}` gives it one.
   - An Implementer or Tester card opens the Developer IDE instead, when the `developer-ide` layout is installed. It sets the shared value `developer-ide.open` = `{ terminal, back: { layout, space, tab }, at }` and runs `layout.switch`. The command `crew-board.open-ide` does the same for the focused agent.
-  - The header's **IDE** button (command `crew-board.open-lead-ide`, Cmd+Alt+L) opens the Developer IDE with this space's Lead as its chat. The Lead is the terminal labelled `crew.lead`, else the agent in the shown tab (the chat beside the board), else the first live Lead. It sends the same request with `mode: "lead"`.
+  - The top bar's **Developer IDE** button (command `crew-board.open-lead-ide`, Cmd+Alt+L) opens the Developer IDE with this space's Lead as its chat. The Lead is the terminal labelled `crew.lead`, else the agent in the shown tab (the chat beside the board), else the first live Lead. It sends the same request with `mode: "lead"`.
   - A tab the IDE laid out (it has a `file-editor` pane) shows here as its chat alone. When the board shows such a tab, it zooms the agent's pane (`pane.zoom`) once per tab while the board is up, so the chat column shows just the Lead or agent. The IDE unzooms it.
   - A handed-off task (a crew member that is itself a Lead, with its own space) is one card. Clicking it selects that space.
 - **Task Plan:**
@@ -79,5 +79,5 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
 - `spawn tester …` moves the Tester into Not Started. `state <t> working` moves it to Working, and `state <t> done` moves it to Done.
 - Task Plan shows the plan with "n/m" progress. A URL added there comes back from `herdr-crew.py context`.
 - The Terminal opens in the Lead's worktree.
-- With the Developer IDE installed, an Implementer card opens it. The IDE button opens it with the Lead's own tab laid out: the editor and a shell on the left, the Lead's chat on the right. Back on the board, the Lead's pane is zoomed and the chat column shows only the Lead.
+- With the Developer IDE installed, an Implementer card opens it. The top bar's Developer IDE button opens it with the Lead's own tab laid out: the editor and a shell on the left, the Lead's chat on the right. Back on the board, the Lead's pane is zoomed and the chat column shows only the Lead.
 - `herdr-app check` passes for `mods/crew-board` and `mods/task-plan`.
