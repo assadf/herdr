@@ -11,7 +11,7 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
   - Agents: part `agents`, weight 32
   - Git Changes: `changes`, bare, weight 43
   - `sheet-side`'s top (46 px) and footer (32 px) parts around them
-- **Top**: Herdr's tab strip (`sheet-tabs`, 46 px).
+- **Top**: an 8 px strip to drag the window by. No tab strip runs across the board: the board, Task Plan and Terminal are fixed panels, so no tab's × can close them.
 - **Middle** (weight 58, at least 420 px):
   - **Crew Board** (weight 55).
     - **Header** (40 px): "Crew Board", the task slug, "3/5 started", a `blocked` chip "n need(s) you" when an agent waits for you, and, when the Developer IDE is installed, a bordered "IDE" button (26 px, `mods/crew-board/ide.svg`).
@@ -21,7 +21,7 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
   - **Bottom row** (weight 45):
     - **Task Plan** (weight 60): "Task Plan", where the plan came from, a progress bar with "2/5", "Attach file…", the context chips, a URL field ("Paste a reference URL and press Enter"), then the plan rendered as Markdown.
     - **Terminal** (weight 40): a 32 px bar ("Terminal", its folder, a ⌖ button) over the space's shell.
-- **Right** (weight 42): the shown tab, which is the Lead's chat. Panes have `sheet-pane` headers.
+- **Right** (weight 42): Herdr's tab strip (`sheet-tabs`, 46 px, not resizable) over the shown tab, which is the Lead's chat. The tabs belong to the chat column only: closing or adding a tab changes the chat, never the board. Panes have `sheet-pane` headers.
 - A hidden `panel` stack holds Files and Changes.
 
 ## How it behaves

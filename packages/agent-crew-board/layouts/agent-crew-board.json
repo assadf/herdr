@@ -302,13 +302,11 @@
       "type": "column",
       "children": [
         {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "sheet-tabs"
-          },
+          "id": "work-top",
+          "type": "row",
+          "children": [],
           "size": {
-            "px": 46
+            "px": 8
           },
           "window_drag": true
         },
@@ -427,6 +425,18 @@
                   "min": 360,
                   "max": 2400,
                   "children": [
+                    {
+                      "id": "tabs",
+                      "type": "block",
+                      "content": {
+                        "mod": "sheet-tabs"
+                      },
+                      "size": {
+                        "px": 46
+                      },
+                      "window_drag": true,
+                      "resizable": false
+                    },
                     {
                       "id": "main",
                       "type": "block",
