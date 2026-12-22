@@ -93,11 +93,11 @@ export default class IdeBar extends View {
     // The Crew Board zooms the chat pane of a tab laid out here: show the whole tab again.
     const zoomed = panes().find((p) => p.tab === tab && p.zoomed);
     if (zoomed) run("pane.zoom", { pane: zoomed.pane });
+    const cwd = term.labels?.["crew.worktree"] ?? pane.cwd ?? term.cwd ?? space?.folder ?? null;
     const editor = panes().find((p) => p.tab === tab && p.mod === EDITOR);
-    if (editor) { await this.settle(cx, tab, editor); return; }
+    if (editor) { await this.settle(cx, tab, editor, cwd, pane); return; }
 
     // First visit: editor | agent, shell under the editor.
-    const cwd = term.labels?.["crew.worktree"] ?? pane.cwd ?? term.cwd ?? space?.folder ?? null;
     const on = space?.machine ?? null;
     const file = cwd ? await this.firstFile(cwd, on) : null;
     if (file) setShared(`${EDITOR}.open`, { tab, path: file, on, at: Date.now() });
@@ -110,14 +110,20 @@ export default class IdeBar extends View {
     run("pane.split", { pane: ed.pane, direction: "down", argv: shell });
     const sh = await until(cx, () => panes().find((p) => p.tab === tab && !before.has(p.pane)));
     if (sh) run("pane.resize", { pane: sh.pane, direction: "down", px: 120 });
-    await this.settle(cx, tab, ed);
+    await this.settle(cx, tab, ed, cwd, pane);
   }
 
-  // The Files and Search panels follow the terminal focused last in the tab: one of this tab's,
-  // in the agent's folder, has the keyboard a moment before the editor takes it.
-  async settle(cx, tab, editor) {
-    const term = panes().find((p) => p.tab === tab && p.terminal && p.cwd);
-    if (term) { run("pane.focus", { pane: term.pane }); await sleep(cx, 250); }
+  // The Files and Search panels follow the terminal focused last in the tab, and keep its folder
+  // while the editor has the keyboard. So a terminal of this tab that is in the agent's folder
+  // (`want`) has the keyboard a moment before the editor takes it. The new shell starts in the
+  // space's folder and only then `cd`s there (pane.split takes no folder): wait for one that has
+  // arrived, up to 3 s, else use the agent's own pane, never just the first terminal.
+  async settle(cx, tab, editor, want, agentPane) {
+    const inWant = (p) => p.tab === tab && p.terminal && p.cwd && want && (p.cwd === want || p.cwd.startsWith(want.replace(/\/$/, "") + "/"));
+    const term = (want && await until(cx, () => panes().find(inWant), 60))
+      ?? panes().find((p) => p.pane === agentPane?.pane && p.cwd)
+      ?? panes().find((p) => p.tab === tab && p.terminal && p.cwd);
+    if (term) { run("pane.focus", { pane: term.pane }); await sleep(cx, 300); }
     run("pane.focus", { pane: editor.pane });
   }
 

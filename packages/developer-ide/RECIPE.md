@@ -54,7 +54,7 @@ A VS Code-like layout for working alongside one coding agent. It has an explorer
 - Files and Search follow the terminal focused last in the tab. If an editor is focused before any terminal of the tab, they stay on the last project. That is why focus passes through a terminal first.
 - The editor and the diff belong to a tab (`props.tab`), so they live in the agent's tab, not in layout blocks. That keeps them across layout switches, and the Crew Board's own tab block shows the Lead's tab again after "back".
 - An agent block (`{agent: "focused"}`) that shows a terminal also selects that terminal's tab. So the Lead's chat can't sit in an agent block beside another tab, and its own tab is laid out instead. A `{terminal}` block would need a `layout.set`, which rewrites the layout file.
-- `pane.split` only goes right or down. The editor is split to the right and then swapped, to end up left of the agent.
+- `pane.split` only goes right or down, and takes no folder. The new shell starts in the space's folder (where the space was made, often another project) and then `cd`s into the agent's. The Files panel keeps the folder of the terminal focused last while the editor has the keyboard. So the set-up step waits, up to 3 s, for a terminal of the tab that is really in the agent's folder, and focuses it before the editor. Focusing the shell too early left Files showing the space's folder. The editor is split to the right and then swapped, to end up left of the agent.
 - A stack's `header` is not a plain string. The side tabs are a mod part instead.
 
 ## Done when
