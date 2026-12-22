@@ -231,11 +231,10 @@ export default class CrewBoard extends View {
     const blocked = agents.filter((a) => a.state === "live" && statusWord(a) === "blocked").length;
     const shown = panes().find((p) => p.focused)?.terminal;
 
-    const header = h_flex().h(40).px(14).flex_none().items_center().gap(8)
-      .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Crew Board"))
-      .when(Boolean(task), (el) => el.child(div().text_size(12).text_color(t.muted).child(task)))
-      .child(div().text_size(12).text_color(t.dim).child(
-        roster.length || agents.length ? `${agents.length}/${Math.max(roster.length, agents.length)} started` : tasks.size ? `${tasks.size} task${tasks.size === 1 ? "" : "s"}` : ""))
+    // The top bar carries "Crew Board" and the task; this row only counts, and only when there's a count.
+    const count = roster.length || agents.length ? `${agents.length}/${Math.max(roster.length, agents.length)} started` : tasks.size ? `${tasks.size} task${tasks.size === 1 ? "" : "s"}` : "";
+    const header = h_flex().h(30).px(14).flex_none().items_center().gap(8)
+      .child(div().text_size(12).text_color(t.dim).child(count))
       .child(div().flex_1())
       .when(blocked > 0, (el) => el.child(div().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26")
         .text_color(t.blocked).text_size(10.5).font_semibold().child(`${blocked} need${blocked === 1 ? "s" : ""} you`)))
@@ -259,8 +258,8 @@ export default class CrewBoard extends View {
     };
 
     return v_flex().id("crew-board").size_full().bg(t.background).text_size(12.5)
-      .child(header)
-      .child(h_flex().flex_1().min_h(0).px(10).pb(10).gap(10).children(LANES.map(lane)));
+      .when(Boolean(count) || blocked > 0, (el) => el.child(header))
+      .child(h_flex().flex_1().min_h(0).px(10).pb(10).when(!count && !blocked, (el) => el.pt(10)).gap(10).children(LANES.map(lane)));
   }
 
   open(term) {

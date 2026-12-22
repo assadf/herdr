@@ -14,7 +14,7 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
 - **Top bar** (40 px, drags the window; crew-board part `bar`), laid out like the Developer IDE's bar: past the traffic lights (84 px in), a bordered "Developer IDE" button (26 px, `mods/crew-board/ide.svg`; greyed out until there's a Lead chat), a divider, "Crew Board" and the task chip. No tab strip runs across the board: the board and Task Plan are fixed panels, so no tab's × can close them.
 - **Middle** (weight 58, at least 420 px):
   - **Crew Board** (weight 55).
-    - **Header** (40 px): "Crew Board", the task slug, "3/5 started", and a `blocked` chip "n need(s) you" when an agent waits for you.
+    - **Header** (30 px, only while it has something to show): "3/5 started" (or "n tasks") and a `blocked` chip "n need(s) you" when an agent waits for you. "Crew Board" and the task are in the top bar, not here. Without the header the lanes get 10 px above them.
     - **Three lanes** side by side: Not Started (dot `dim`), Working (`working`), Done (`done`). Each lane is a rounded panel on `chrome` with its count and a 2 px rule in the lane's colour.
     - **Agent card**: the role's icon tile in its colour (Lead `#f59e0b`, Architect `#06b6d4`, Implementer `#3b82f6`, Tester `#22a55e`, Performance tester `#ec4899`, Code reviewer `#a855f7`, Security reviewer `#e5484d`), the role name, the terminal name, a status mark (spinner when working, `blocked` dot, `done` dot), age, and program · model.
     - **Waiting role**: a role the plan names that hasn't started is a dashed card, "Waiting to start".
