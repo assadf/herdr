@@ -1,0 +1,6 @@
+{
+  "global": {
+    "cmd-alt-i": "crew-board.open-ide",
+    "cmd-alt-b": "ide-bar.back"
+  }
+}

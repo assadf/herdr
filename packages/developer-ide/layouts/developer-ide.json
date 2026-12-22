@@ -1,0 +1,184 @@
+{
+  "id": "root",
+  "title": "Developer IDE",
+  "type": "column",
+  "background": "chrome",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    14
+  ],
+  "terminal_padding": [
+    6,
+    12
+  ],
+  "preview": "layouts/developer-ide.svg",
+  "children": [
+    {
+      "id": "ide-bar",
+      "type": "block",
+      "size": {
+        "px": 40
+      },
+      "resizable": false,
+      "window_drag": true,
+      "content": {
+        "mod": "ide-bar"
+      }
+    },
+    {
+      "id": "ide-body",
+      "type": "row",
+      "divider": {
+        "width": 1,
+        "color": "border",
+        "hover": "accent",
+        "active": "accent"
+      },
+      "children": [
+        {
+          "id": "ide-side",
+          "type": "column",
+          "size": {
+            "px": 320
+          },
+          "min": 200,
+          "max": 700,
+          "background": "background",
+          "children": [
+            {
+              "id": "ide-side-tabs",
+              "type": "block",
+              "size": {
+                "px": 34
+              },
+              "resizable": false,
+              "content": {
+                "mod": "ide-bar",
+                "props": {
+                  "part": "side-tabs",
+                  "stack": "ide-side-body"
+                }
+              }
+            },
+            {
+              "id": "ide-side-body",
+              "type": "stack",
+              "active": "files",
+              "children": [
+                {
+                  "id": "files",
+                  "type": "block",
+                  "content": {
+                    "mod": "file-explorer"
+                  }
+                },
+                {
+                  "id": "search",
+                  "type": "block",
+                  "content": {
+                    "mod": "project-search",
+                    "props": {
+                      "back": {
+                        "stack": "ide-side-body",
+                        "child": "files"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "changes",
+                  "type": "block",
+                  "content": {
+                    "mod": "git-panel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ide-center",
+          "type": "column",
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          },
+          "min": 480,
+          "children": [
+            {
+              "id": "main",
+              "type": "block",
+              "size": {
+                "weight": 72
+              },
+              "min": 200,
+              "background": "border",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "header": {
+                    "content": {
+                      "mod": "sheet-pane"
+                    },
+                    "height": 32,
+                    "program_background": true
+                  },
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "background"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "accent"
+                  },
+                  "focus_lone": false,
+                  "veil": 0.15,
+                  "gap": 1,
+                  "lone": true
+                }
+              }
+            },
+            {
+              "id": "refs",
+              "type": "block",
+              "size": {
+                "weight": 28
+              },
+              "min": 110,
+              "background": "background",
+              "content": {
+                "mod": "file-reference",
+                "props": {
+                  "show": {
+                    "panel": "refs"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search-keys",
+      "type": "block",
+      "size": {
+        "px": 0
+      },
+      "content": {
+        "mod": "project-search",
+        "props": {
+          "keys": true,
+          "show": {
+            "stack": "ide-side-body",
+            "child": "search"
+          }
+        }
+      }
+    }
+  ]
+}

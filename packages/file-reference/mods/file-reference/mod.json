@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "References",
+  "focusable": true,
+  "palette": [
+    { "title": "References: Find Symbol…", "command": "file-reference.focus", "group": "References", "words": "find usages references definition go to symbol outline" },
+    { "title": "References: Go to Definition", "command": "file-reference.definition", "group": "References", "words": "jump definition declaration" }
+  ]
+}

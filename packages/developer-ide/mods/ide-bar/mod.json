@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "Developer IDE",
+  "palette": [
+    { "title": "Developer IDE: Back to Crew Board", "command": "ide-bar.back", "group": "Developer IDE", "words": "crew board return leave ide" }
+  ]
+}

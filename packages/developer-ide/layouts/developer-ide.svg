@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" font-family="sans-serif">
+  <rect width="320" height="200" rx="10" fill="#16181d"/>
+  <rect x="0" y="0" width="320" height="18" rx="0" fill="#1e2128"/>
+  <circle cx="9" cy="9" r="3" fill="#ff5f57"/><circle cx="18" cy="9" r="3" fill="#febc2e"/><circle cx="27" cy="9" r="3" fill="#28c840"/>
+  <rect x="40" y="4" width="46" height="10" rx="3" fill="none" stroke="#3a3f4b"/>
+  <text x="46" y="12" font-size="6.5" fill="#c9ccd3">← Crew Board</text>
+  <text x="94" y="12" font-size="6.5" fill="#e8e9ec" font-weight="bold">Developer IDE</text>
+  <circle cx="146" cy="9.5" r="2.5" fill="#3b82f6"/><text x="151" y="12" font-size="6.5" fill="#c9ccd3">Implementer</text>
+  <rect x="0" y="18" width="80" height="182" fill="#1b1e24"/>
+  <text x="6" y="28" font-size="6" fill="#e8e9ec">Explorer</text><text x="32" y="28" font-size="6" fill="#7d828d">Search</text><text x="55" y="28" font-size="6" fill="#7d828d">Git</text>
+  <g fill="#7d828d"><rect x="8" y="36" width="50" height="4" rx="2"/><rect x="14" y="45" width="44" height="4" rx="2"/><rect x="14" y="54" width="38" height="4" rx="2" fill="#3b82f6"/><rect x="14" y="63" width="48" height="4" rx="2"/><rect x="8" y="72" width="40" height="4" rx="2"/><rect x="14" y="81" width="30" height="4" rx="2"/></g>
+  <rect x="81" y="19" width="140" height="102" fill="#1f2229"/>
+  <g fill="#6b7280"><rect x="88" y="30" width="60" height="3" rx="1.5" fill="#a855f7"/><rect x="94" y="38" width="80" height="3" rx="1.5"/><rect x="94" y="46" width="66" height="3" rx="1.5" fill="#22a55e"/><rect x="100" y="54" width="90" height="3" rx="1.5"/><rect x="94" y="62" width="50" height="3" rx="1.5" fill="#3b82f6"/><rect x="88" y="70" width="20" height="3" rx="1.5"/></g>
+  <rect x="81" y="122" width="140" height="28" fill="#111317"/>
+  <text x="86" y="132" font-size="6" fill="#22a55e">$ npm test</text><text x="86" y="141" font-size="6" fill="#7d828d">12 passed</text>
+  <rect x="222" y="19" width="98" height="131" fill="#191b20"/>
+  <text x="228" y="30" font-size="6" fill="#e8e9ec">Agent chat</text>
+  <g fill="#3a3f4b"><rect x="228" y="38" width="80" height="12" rx="3"/><rect x="240" y="55" width="70" height="18" rx="3" fill="#25324a"/><rect x="228" y="78" width="74" height="12" rx="3"/></g>
+  <rect x="81" y="151" width="239" height="49" fill="#16181d"/>
+  <text x="86" y="161" font-size="6" fill="#e8e9ec">References</text><text x="122" y="161" font-size="6" fill="#7d828d">TypeScript · app.ts</text>
+  <text x="86" y="172" font-size="5.5" fill="#3b82f6">◎ export function total(xs)    a.ts:1</text>
+  <text x="86" y="181" font-size="5.5" fill="#7d828d">   console.log(total([1]))      2</text>
+  <text x="86" y="190" font-size="5.5" fill="#7d828d">   return total(rest)           9</text>
+</svg>

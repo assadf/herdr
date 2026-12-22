@@ -1,0 +1,6 @@
+{
+  "global": {
+    "shift-f12": "file-reference.focus",
+    "f12": "file-reference.definition"
+  }
+}
