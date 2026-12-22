@@ -1,6 +1,6 @@
 # Agent Crew Board
 
-A layout for leading a crew of coding agents on one story or issue. It works with the `/team` skill. The Lead's chat is on the right. In the middle are a Kanban of the agents the Lead provisioned (Not Started, Working, Done), the plan with its checklist progress, and a shell in the task's worktree. Herdr's Spaces, Agents and Git Changes panels are on the left.
+A layout for leading a crew of coding agents on one story or issue. It works with the `/team` skill. The Lead's chat is on the right. In the middle are a Kanban of the agents the Lead provisioned (Not Started, Working, Done), and the plan with its checklist progress; a shell in the task's worktree is a "Terminal" tab beside the chat. Herdr's Spaces, Agents and Git Changes panels are on the left.
 
 ![Agent Crew Board](preview.png)
 
@@ -11,17 +11,15 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
   - Agents: part `agents`, weight 32
   - Git Changes: `changes`, bare, weight 43
   - `sheet-side`'s top (46 px) and footer (32 px) parts around them
-- **Top bar** (40 px, drags the window; crew-board part `bar`), laid out like the Developer IDE's bar: past the traffic lights (84 px in), a bordered "Developer IDE" button (26 px, `mods/crew-board/ide.svg`; greyed out until there's a Lead chat), a divider, "Crew Board" and the task chip. No tab strip runs across the board: the board, Task Plan and Terminal are fixed panels, so no tab's × can close them.
+- **Top bar** (40 px, drags the window; crew-board part `bar`), laid out like the Developer IDE's bar: past the traffic lights (84 px in), a bordered "Developer IDE" button (26 px, `mods/crew-board/ide.svg`; greyed out until there's a Lead chat), a divider, "Crew Board" and the task chip. No tab strip runs across the board: the board and Task Plan are fixed panels, so no tab's × can close them.
 - **Middle** (weight 58, at least 420 px):
   - **Crew Board** (weight 55).
     - **Header** (40 px): "Crew Board", the task slug, "3/5 started", and a `blocked` chip "n need(s) you" when an agent waits for you.
     - **Three lanes** side by side: Not Started (dot `dim`), Working (`working`), Done (`done`). Each lane is a rounded panel on `chrome` with its count and a 2 px rule in the lane's colour.
     - **Agent card**: the role's icon tile in its colour (Lead `#f59e0b`, Architect `#06b6d4`, Implementer `#3b82f6`, Tester `#22a55e`, Performance tester `#ec4899`, Code reviewer `#a855f7`, Security reviewer `#e5484d`), the role name, the terminal name, a status mark (spinner when working, `blocked` dot, `done` dot), age, and program · model.
     - **Waiting role**: a role the plan names that hasn't started is a dashed card, "Waiting to start".
-  - **Bottom row** (weight 45):
-    - **Task Plan** (weight 60): "Task Plan", where the plan came from, a progress bar with "2/5", "Attach file…", the context chips, a URL field ("Paste a reference URL and press Enter"), then the plan rendered as Markdown.
-    - **Terminal** (weight 40): a 32 px bar ("Terminal", its folder, a ⌖ button) over the space's shell.
-- **Right** (weight 42): Herdr's tab strip (`sheet-tabs`, 46 px, not resizable) over the shown tab, which is the Lead's chat. The tabs belong to the chat column only: closing or adding a tab changes the chat, never the board. Panes have `sheet-pane` headers.
+  - **Task Plan** (weight 45): "Task Plan", where the plan came from, a progress bar with "2/5", "Attach file…", the context chips, a URL field ("Paste a reference URL and press Enter"), then the plan rendered as Markdown.
+- **Right** (weight 42): Herdr's tab strip (`sheet-tabs`, 46 px, not resizable) over the shown tab: the Lead's chat, or the space's "Terminal" tab. The tabs belong to the chat column only: closing or adding a tab changes the chat, never the board. Panes have `sheet-pane` headers.
 - A hidden `panel` stack holds Files and Changes.
 
 ## How it behaves
@@ -46,19 +44,16 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
 - **Task Plan:**
   - The plan is the Lead's `crew.plan` (a file path or URL), else the first attached Markdown file. A plan file is watched and re-rendered when it changes.
   - Attach file…, a dropped file, or a URL plus Enter adds context. It is stored as JSON in the Lead's `crew.context` label. Before a Lead exists it is kept per space in localStorage, and handed over when one appears. × removes a chip.
-- **Terminal:**
-  - There is one shell per space: an `hc` terminal labelled `crew.shell=<space id>` (never a tab), started in the Lead's `crew.worktree`, else the pane's folder.
-  - It is shown in the `{agent: "focused"}` block under the bar.
-  - ⌖ (command `crew-board.to-agent-folder`) `cd`s it back to the agents' folder.
-  - Shells of closed spaces end within a minute.
-
-## Built from
-
+- **Terminal tab:**
+  - There is one shell per space, in a tab named "Terminal" beside the Lead's chat. When the board first shows a space with no crew shell in a tab, it runs `tab.new {name: "Terminal", space, folder, focus: false}`. The tab goes last and the Lead's tab stays shown. The folder is the Lead's `crew.worktree`, else the pane's folder.
+  - Its terminal is labelled `crew.shell=<space id>`, so it never counts as a Lead. An older paneless crew shell (from before the tab) is ended.
+  - Close the tab and it stays closed until the board starts again.
+  - The command `crew-board.to-agent-folder` `cd`s it back to the agents' folder.
 - `layouts/agent-crew-board.json`:
   - built on Herdr's shipped `main` layout
-  - root: `"titlebar": "none"`, `"traffic_lights": [12, 16]`, preview `layouts/agent-crew-board.svg`
+  - root: `"titlebar": "none"`, `"traffic_lights": [12, 14]`, a column: the 40 px top bar over the old row, preview `layouts/agent-crew-board.svg`
   - its options (pane gaps, sidebar button, space marks, helpers) are those of `main`
-- `mods/crew-board/`: `main.js`; `roles.js` (role names and colours, `modelOf`); `roles/<role>.svg`; `to-agent.svg`; `ide.svg`. Props `part`: `"board"` or `"terminal"`.
+- `mods/crew-board/`: `main.js`; `roles.js` (role names and colours, `modelOf`); `roles/<role>.svg`; `ide.svg`. Props `part`: `"board"` or `"bar"`.
 - `mods/task-plan/`: `main.js`.
 - It uses these Herdr shipped mods: `sheet-side`, `sheet-tabs`, `sheet-pane`, `changes`, `files`.
 - It uses the herdr functions `terminals`, `panes`, `spaces`, `machines`, `focused`, `hc` (`ls`, `get`, `run`, `send`, `label`), `readTextFile`, `watchFolder`, `pickFiles`, `shared` / `setShared`, `layouts`, `nextCommand` and `run`.
@@ -78,6 +73,6 @@ A layout for leading a crew of coding agents on one story or issue. It works wit
 - `herdr-crew.py roster --task demo --plan plan.md implementer tester` on the Lead shows two "Waiting to start" cards.
 - `spawn tester …` moves the Tester into Not Started. `state <t> working` moves it to Working, and `state <t> done` moves it to Done.
 - Task Plan shows the plan with "n/m" progress. A URL added there comes back from `herdr-crew.py context`.
-- The Terminal opens in the Lead's worktree.
+- The Terminal tab opens in the Lead's worktree.
 - With the Developer IDE installed, an Implementer card opens it. The top bar's Developer IDE button opens it with the Lead's own tab laid out: the editor and a shell on the left, the Lead's chat on the right. Back on the board, the Lead's pane is zoomed and the chat column shows only the Lead.
 - `herdr-app check` passes for `mods/crew-board` and `mods/task-plan`.

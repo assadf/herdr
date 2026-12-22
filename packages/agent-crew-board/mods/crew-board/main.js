@@ -13,7 +13,6 @@
 //
 // props.part:
 //   "board"     the Kanban
-//   "terminal"  the bar over this space's shell (the {agent: "focused"} block under it)
 //   "bar"       the window's top bar, with the "Developer IDE" button
 // Command crew-board.open-ide: the focused Implementer or Tester in the Developer IDE layout.
 // The top bar's "Developer IDE" button (command crew-board.open-lead-ide): the Developer IDE with this space's Lead as its chat.
@@ -131,23 +130,11 @@ export default class CrewBoard extends View {
           const c = await nextCommand();
           if (c === "open-ide") this.openFocused();
           else if (c === "open-lead-ide") this.openLeadIde();
+          else if (c === "to-agent-folder") this.toAgentFolder(cx);
           cx.notify();
         }
       });
       cx.timer.every(4000, (cx) => cx.notify());
-      return;
-    }
-    if (this.part === "terminal") {
-      cx.timer.every(60000, () => this.sweepShells());
-      // Commands (keys.json or `herdr-app do`): crew-board.to-agent-folder
-      cx.spawn(async (cx) => {
-        for (;;) {
-          const c = await nextCommand();
-          if (c === "to-agent-folder") this.toAgentFolder(cx);
-          else if (c === "open-ide") this.openFocused();
-          cx.notify();
-        }
-      });
       return;
     }
     // Command: crew-board.open-ide, the focused agent in the Developer IDE.
@@ -156,6 +143,7 @@ export default class CrewBoard extends View {
         const c = await nextCommand();
         if (c === "open-ide") this.openFocused();
         else if (c === "open-lead-ide") this.openLeadIde();
+        else if (c === "to-agent-folder") this.toAgentFolder(cx);
       }
     });
     const poll = (cx) => cx.spawn(async (cx) => {
@@ -173,11 +161,11 @@ export default class CrewBoard extends View {
     poll(cx);
     cx.timer.every(4000, (cx) => { if (window()?.visible) poll(cx); });
     cx.timer.every(60000, (cx) => cx.notify()); // ages
+    cx.timer.every(60000, () => this.sweepShells());
   }
 
   render(cx) {
-    if (this.part === "bar") return this.renderBar();
-    return this.part === "terminal" ? this.renderTerminalBar(cx) : this.renderBoard();
+    return this.part === "bar" ? this.renderBar() : this.renderBoard(cx);
   }
 
   openLeadIde() {
@@ -212,8 +200,8 @@ export default class CrewBoard extends View {
 
   // ---- Board ----
 
-  renderBoard() {
-    if (!checking()) this.zoomChat();
+  renderBoard(cx) {
+    if (!checking()) { this.zoomChat(); this.shellTab(cx); }
     const t = theme();
     const { leads, members, byAddr } = crew(this.finished);
     // Handed-off tasks: a member that is itself a Lead; its own agents fold into its card.
@@ -300,14 +288,15 @@ export default class CrewBoard extends View {
   // This space's Lead: the one the /team skill labelled, else the agent in the chat the board sits
   // beside (the shown tab), else the first live Lead.
   leadFor(leads) {
-    const live = leads.filter((l) => l.state === "live");
+    const shell = (t) => Boolean(t?.labels?.["crew.shell"]);
+    const live = leads.filter((l) => l.state === "live" && !shell(l));
     const labelled = live.find((l) => l.labels?.["crew.lead"]);
     if (labelled) return labelled;
     const tab = (activeSpace()?.tabs ?? []).find((x) => x.active);
     const here = tab ? panes().filter((p) => p.tab === tab.id && p.terminal) : [];
     const p = here.find((x) => x.status) ?? here.find((x) => x.focused) ?? here[0];
     const t = p && terminals().find((x) => x.address === p.terminal);
-    return t?.state === "live" ? t : live[0] ?? null;
+    return t?.state === "live" && !shell(t) ? t : live[0] ?? null;
   }
 
   // A tab the Developer IDE laid out (an editor beside the chat) shows here as its chat alone:
@@ -416,32 +405,36 @@ export default class CrewBoard extends View {
     return box.child(div().child(id === "working" ? "Nobody working" : id === "done" ? "Nothing finished yet" : "None waiting"));
   }
 
-  // ---- Terminal bar: one shell per space ----
-  // An hc terminal labelled crew.shell=<space id> (no herdr.space label, so it is never a tab),
-  // started on first use in the agents' folder; shown in the {agent: "focused"} block under the bar.
+  // ---- Terminal tab: one shell per space ----
+  // A tab named "Terminal", added last in the space's tabs (tab.new with focus false, so the Lead's
+  // tab stays shown) in the agents' folder. Its terminal is labelled crew.shell=<space id>, which
+  // keeps it out of the Leads. Made once per space while the board is up: close it and it stays
+  // closed until the board starts again. An older paneless crew shell is ended for it.
 
   shellFor(space) {
     return space ? terminals().find((x) => x.labels?.["crew.shell"] === space.id && x.state === "live") ?? null : null;
   }
 
-  showShell(cx) {
+  shellTab(cx) {
     const space = activeSpace();
-    if (!space || checking()) return;
+    if (!space || (this.shellTabs ??= new Set()).has(space.id)) return;
+    const old = this.shellFor(space);
+    const inTab = old && panes().some((p) => p.terminal === old.address);
+    this.shellTabs.add(space.id);
+    if (inTab) return;
     cx.spawn(async (cx) => {
-      let address = this.shellFor(space)?.address;
-      if (!address) {
-        if (this.starting === space.id) return;
-        this.starting = space.id;
-        try {
-          const args = ["run", "--bg", "--keep", "--no-parent", "--label", `crew.shell=${space.id}`, "--json"];
-          if (space.machine) args.push("--on", space.machine);
-          const cwd = agentFolder(space);
-          if (cwd) args.push("--cwd", cwd);
-          address = JSON.parse((await hc(args)).stdout).address;
-          for (let i = 0; i < 40 && !terminals().some((x) => x.address === address); i++) await cx.sleep(50);
-        } catch { return; } finally { this.starting = null; }
+      const before = new Set((space.tabs ?? []).map((x) => x.id));
+      const folder = agentFolder(space);
+      run("tab.new", { name: "Terminal", space: space.id, focus: false, ...(folder ? { folder } : {}) });
+      let pane = null;
+      for (let i = 0; i < 60 && !pane; i++) {
+        await cx.sleep(50);
+        const tab = (spaces().find((x) => x.id === space.id)?.tabs ?? []).find((x) => !before.has(x.id));
+        pane = tab ? panes().find((p) => p.tab === tab.id && p.terminal) : null;
       }
-      run("agent.focus", { terminal: address });
+      if (!pane) return;
+      try { await hc(["label", pane.terminal, `crew.shell=${space.id}`]); } catch {}
+      if (old) run("terminal.kill", { terminal: old.address });
     });
   }
 
@@ -462,25 +455,4 @@ export default class CrewBoard extends View {
     cx.spawn(async () => { try { await hc(["send", sh.address, ` cd -- ${quote(there)}`]); } catch {} });
   }
 
-  renderTerminalBar(cx) {
-    const t = theme();
-    const space = activeSpace();
-    const sh = this.shellFor(space);
-    const shown = focused()?.agent;
-    const want = `${space?.id}:${sh?.address ?? "none"}`;
-    // Follow the space you're in; start its shell when it has none (or after `exit`).
-    if (shown !== sh?.address && this.wanted !== want) { this.wanted = want; this.showShell(cx); }
-    const here = sh?.foreground?.cwd ?? sh?.cwd ?? "";
-    const there = space ? agentFolder(space) : null;
-    const idle = sh && SHELLS.has(sh.foreground?.name ?? sh.agent);
-    const can = Boolean(idle && there && there !== here);
-    const tip = !there ? "No agent folder known" : !idle ? "The shell is busy" : there === here ? "Already in the agents' folder" : `Go to the agents' folder: ${there}`;
-    return h_flex().id("crew-terminal-bar").size_full().px(10).gap(8).items_center()
-      .bg(t.background).border_b(1).border_color(t.border).text_size(12)
-      .child(div().font_semibold().text_color(t.foreground).flex_none().child("Terminal"))
-      .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim).truncate().child(sh ? here : "starting…"))
-      .child(div().id("btn-to-agent").flex_none().p(3).rounded(5).tooltip(tip)
-        .when(can, (el) => el.hover((st) => st.bg(t.hover)).on_click((_e, cx) => { cx.stop_propagation(); this.toAgentFolder(cx); }))
-        .child(svg("mods/crew-board/to-agent.svg").size(13).text_color(can ? t.muted : t.border)));
-  }
 }

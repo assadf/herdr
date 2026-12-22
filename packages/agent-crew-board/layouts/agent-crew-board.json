@@ -374,39 +374,8 @@
                               "min": 240,
                               "background": "background",
                               "size": {
-                                "weight": 60
+                                "weight": 100
                               }
-                            },
-                            {
-                              "id": "term",
-                              "type": "column",
-                              "size": {
-                                "weight": 40
-                              },
-                              "min": 220,
-                              "children": [
-                                {
-                                  "id": "term-bar",
-                                  "type": "block",
-                                  "size": {
-                                    "px": 32
-                                  },
-                                  "resizable": false,
-                                  "content": {
-                                    "mod": "crew-board",
-                                    "props": {
-                                      "part": "terminal"
-                                    }
-                                  }
-                                },
-                                {
-                                  "id": "term-view",
-                                  "type": "block",
-                                  "content": {
-                                    "agent": "focused"
-                                  }
-                                }
-                              ]
                             }
                           ],
                           "divider": {
