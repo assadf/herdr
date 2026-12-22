@@ -26,6 +26,7 @@ const LANES = [
   { id: "working", title: "Working" },
   { id: "done", title: "Done" },
 ];
+const SHELL_LOCK = "crew-board.shell-tab";
 const IDE = "developer-ide", IDE_ROLES = new Set(["implementer", "tester"]);
 const SHELLS = new Set(["bash", "zsh", "fish", "sh", "dash", "ksh", "nu", "pwsh", "powershell", "xonsh"]);
 const quote = (p) => "'" + p.replace(/'/g, "'\\''") + "'";
@@ -407,7 +408,7 @@ export default class CrewBoard extends View {
 
   // ---- Terminal tab: one shell per space ----
   // A tab named "Terminal", added last in the space's tabs (tab.new with focus false, so the Lead's
-  // tab stays shown) in the agents' folder. Its terminal is labelled crew.shell=<space id>, which
+  // tab stays shown) in the agents' folder. A tab named "Terminal" counts as it. Its terminal is labelled crew.shell=<space id>, which
   // keeps it out of the Leads. Made once per space while the board is up: close it and it stays
   // closed until the board starts again. An older paneless crew shell is ended for it.
 
@@ -417,11 +418,17 @@ export default class CrewBoard extends View {
 
   shellTab(cx) {
     const space = activeSpace();
-    if (!space || (this.shellTabs ??= new Set()).has(space.id)) return;
-    const old = this.shellFor(space);
-    const inTab = old && panes().some((p) => p.terminal === old.address);
+    // Not before Herdr has handed over the panes: an empty list would look like "no Terminal tab".
+    if (!space || !panes().length || (this.shellTabs ??= new Set()).has(space.id)) return;
     this.shellTabs.add(space.id);
-    if (inTab) return;
+    const old = this.shellFor(space);
+    const tabs = space.tabs ?? [];
+    const hasTab = tabs.some((x) => x.named && x.name === "Terminal")
+      || (old && panes().some((p) => p.terminal === old.address));
+    // Another copy of the board (a restart, a second window) may be making it right now.
+    const lock = shared(SHELL_LOCK) ?? {};
+    if (hasTab || Date.now() - (lock[space.id] ?? 0) < 15000) return;
+    setShared(SHELL_LOCK, { ...lock, [space.id]: Date.now() });
     cx.spawn(async (cx) => {
       const before = new Set((space.tabs ?? []).map((x) => x.id));
       const folder = agentFolder(space);
